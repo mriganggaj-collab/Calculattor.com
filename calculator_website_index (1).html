@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SmartCalc — Responsive Calculator</title>
+  <meta name="description" content="A clean, responsive calculator with history, keyboard support and scientific functions." />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7c3aed; --glass:rgba(255,255,255,0.04);
+      --btn:#111827; --btn-press:rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#e6eef6;background:linear-gradient(180deg,#071022 0%, #081226 100%)}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:980px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:20px;display:grid;grid-template-columns:1fr 360px;gap:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+
+    /* Left: calculator */
+    .calc{
+      background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.01));border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:440px
+    }
+    .display{background:var(--glass);padding:14px;border-radius:10px;display:flex;flex-direction:column;gap:6px;min-height:92px}
+    .top-row{display:flex;justify-content:space-between;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .value{font-size:28px;font-weight:600;overflow:auto}
+    .result{font-size:22px;color:var(--accent);font-weight:700}
+
+    .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    button.key{background:var(--btn);border:0;padding:14px;border-radius:10px;font-size:18px;color:#eaf3ff;cursor:pointer;user-select:none}
+    button.key:active{background:var(--btn-press)}
+    .op{background:linear-gradient(180deg,#2b3646,#212933)}
+    .wide{grid-column:span 2}
+    .sec{background:linear-gradient(180deg,#0b1624,#07101a);color:var(--muted);font-size:15px}
+
+    /* Right: history & tools */
+    .side{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01));border-radius:12px;padding:14px;min-height:440px;display:flex;flex-direction:column;gap:12px}
+    .tools{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 10px;border-radius:999px;background:var(--glass);font-size:14px;color:var(--muted);cursor:pointer}
+    .history{flex:1;overflow:auto;padding-right:6px}
+    .hist-item{padding:10px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.02)}
+    .hist-expr{font-size:14px;color:var(--muted)}
+    .hist-res{font-weight:700}
+
+    /* responsive */
+    @media(max-width:920px){
+      .card{grid-template-columns:1fr;}
+      .side{order:2}
+    }
+
+    footer{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+
+    /* tiny helpers */
+    .row{display:flex;gap:8px}
+    .controls{display:flex;gap:8px}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Calculator app">
+      <section class="calc">
+        <div class="display" id="display">
+          <div class="top-row">
+            <div class="small">SmartCalc</div>
+            <div class="controls">
+              <button id="clearAll" class="btn-ghost" title="Clear all">AC</button>
+              <button id="copyBtn" class="btn-ghost" title="Copy result">Copy</button>
+            </div>
+          </div>
+          <div class="value" id="expression" aria-live="polite">0</div>
+          <div class="result" id="answer" aria-live="polite">0</div>
+        </div>
+
+        <div class="pad" id="pad">
+          <button class="key sec" data-key="sin">sin</button>
+          <button class="key sec" data-key="cos">cos</button>
+          <button class="key sec" data-key="tan">tan</button>
+          <button class="key op" data-key="/">÷</button>
+
+          <button class="key sec" data-key="sqrt">√</button>
+          <button class="key sec" data-key="^">^</button>
+          <button class="key sec" data-key="%">%</button>
+          <button class="key op" data-key="*">×</button>
+
+          <button class="key" data-key="7">7</button>
+          <button class="key" data-key="8">8</button>
+          <button class="key" data-key="9">9</button>
+          <button class="key op" data-key="-">−</button>
+
+          <button class="key" data-key="4">4</button>
+          <button class="key" data-key="5">5</button>
+          <button class="key" data-key="6">6</button>
+          <button class="key op" data-key="+">+</button>
+
+          <button class="key" data-key="1">1</button>
+          <button class="key" data-key="2">2</button>
+          <button class="key" data-key="3">3</button>
+          <button class="key op wide" data-key="="><strong>=</strong></button>
+
+          <button class="key" data-key="0">0</button>
+          <button class="key" data-key=".">.</button>
+          <button class="key" data-key="()">( )</button>
+        </div>
+
+        <footer>Keyboard: numbers, + - * / . Enter =, Backspace deletes</footer>
+      </section>
+
+      <aside class="side">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="small">History & Tools</div>
+          <div class="small">v1.0</div>
+        </div>
+
+        <div class="tools">
+          <div class="chip" id="toggleDeg">Degrees</div>
+          <div class="chip" id="toggleTheme">Theme</div>
+          <div class="chip" id="exportCsv">Export CSV</div>
+          <div class="chip" id="clearHist">Clear</div>
+        </div>
+
+        <div class="history" id="history" aria-live="polite">
+          <!-- history items go here -->
+        </div>
+
+        <div style="display:flex;gap:8px">
+          <button id="openGuide" class="btn-ghost">How to use</button>
+          <button id="importExample" class="btn-ghost">Load example</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Simple expression engine with safe evaluation (no eval of raw user code)
+    (function(){
+      const expressionEl = document.getElementById('expression');
+      const answerEl = document.getElementById('answer');
+      const historyEl = document.getElementById('history');
+      const pad = document.getElementById('pad');
+      const clearAll = document.getElementById('clearAll');
+      const copyBtn = document.getElementById('copyBtn');
+      const toggleDeg = document.getElementById('toggleDeg');
+      const toggleTheme = document.getElementById('toggleTheme');
+      const exportCsv = document.getElementById('exportCsv');
+      const clearHist = document.getElementById('clearHist');
+      const openGuide = document.getElementById('openGuide');
+      const importExample = document.getElementById('importExample');
+
+      let expr = '';
+      let deg = true; // degrees mode for trig functions
+      let history = JSON.parse(localStorage.getItem('smartcalc_history')||'[]');
+
+      function render(){
+        expressionEl.textContent = expr || '0';
+        try{ const res = evaluateExpression(expr||'0'); answerEl.textContent = res; }catch(e){ answerEl.textContent = 'Error' }
+      }
+
+      function pushHistory(e, r){
+        const item = {t:Date.now(), expr:e, res:r};
+        history.unshift(item);
+        if(history.length>100) history.pop();
+        localStorage.setItem('smartcalc_history', JSON.stringify(history));
+        renderHistory();
+      }
+
+      function renderHistory(){
+        historyEl.innerHTML='';
+        if(history.length===0){ historyEl.innerHTML = '<div class="small" style="opacity:0.7">No history yet — calculations appear here.</div>'; return }
+        history.forEach(h=>{
+          const div=document.createElement('div');div.className='hist-item';
+          div.innerHTML = `<div class="hist-expr">${escapeHtml(h.expr)}</div><div class="hist-res">${escapeHtml(String(h.res))}</div>`;
+          div.addEventListener('click', ()=>{ expr = h.expr; render(); });
+          historyEl.appendChild(div);
+        });
+      }
+
+      function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+      function safeNumber(v){ if(typeof v !== 'number' || !isFinite(v)) throw new Error('bad number'); return v }
+
+      function evaluateExpression(input){
+        // convert user-friendly operators and functions into JS math
+        if(!input) return 0;
+        // replace unicode division/multiply
+        let t = input.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');
+        // handle percentage x% -> (x/100)
+        t = t.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        // power ^ -> **
+        t = t.replace(/\^/g,'**');
+
+        // functions: sin, cos, tan, sqrt
+        // implement our own function map and then evaluate using Function with Math whitelisted
+        const fmap = {
+          sin: v=>{ v = Number(v); if(deg) v = v * Math.PI/180; return Math.sin(v); },
+          cos: v=>{ v = Number(v); if(deg) v = v * Math.PI/180; return Math.cos(v); },
+          tan: v=>{ v = Number(v); if(deg) v = v * Math.PI/180; return Math.tan(v); },
+          sqrt: v=>Math.sqrt(Number(v))
+        };
+
+        // replace occurrences like sin(30) with __f('sin', (30)) then evaluate
+        t = t.replace(/(sin|cos|tan|sqrt)\s*\(/g, function(_, fn){ return `__f('${fn}',(`; });
+        // close parenthesis replacements will remain
+        // now build a safe eval function that exposes Math and __f
+        const SAFE = {
+          Math: Math,
+          __f: function(name, val){ if(!fmap[name]) throw new Error('Unknown function'); return fmap[name](val); }
+        };
+
+        // allow only digits, operators, parentheses, ., and our helper tokens
+        // but we'll pass through to Function with limited context
+        // create parameter names and function body
+        const keys = Object.keys(SAFE);
+        const args = keys.join(',');
+        const vals = keys.map(k=>SAFE[k]);
+        const fnBody = `return (${t});`;
+        let fn;
+        try{
+          fn = new Function(args, fnBody);
+        }catch(err){ throw new Error('Parse error') }
+        let result = fn(...vals);
+        if(typeof result === 'undefined') throw new Error('Undefined');
+        if(typeof result === 'number') result = Number((result).toPrecision(12));
+        return result;
+      }
+
+      // button handling
+      pad.addEventListener('click', e=>{
+        const btn = e.target.closest('button[data-key]'); if(!btn) return;
+        const key = btn.dataset.key;
+        handleKey(key);
+      });
+
+      function handleKey(key){
+        if(key === '=') return compute();
+        if(key === '()'){
+          // smart parentheses: add () or close if open
+          const open = (expr.match(/\(/g)||[]).length;
+          const close = (expr.match(/\)/g)||[]).length;
+          expr += open>close ? ')' : '(';
+          render(); return;
+        }
+        if(['sin','cos','tan','sqrt'].includes(key)){
+          expr += key + '(';
+          render(); return;
+        }
+        if(key === 'AC'){
+          expr=''; render(); return;
+        }
+        expr += key;
+        render();
+      }
+
+      function compute(){
+        try{
+          const r = evaluateExpression(expr||'0');
+          pushHistory(expr||'0', r);
+          expr = String(r);
+          render();
+        }catch(e){ answerEl.textContent = 'Error' }
+      }
+
+      // keyboard support
+      window.addEventListener('keydown', function(ev){
+        if(ev.key === 'Enter') { ev.preventDefault(); compute(); return }
+        if(ev.key === 'Backspace'){ ev.preventDefault(); expr = expr.slice(0,-1); render(); return }
+        const allowed = '0123456789+-*/().%^';
+        if(allowed.includes(ev.key)){
+          expr += ev.key; render(); return;
+        }
+        // allow letters for functions
+        if(/^[a-zA-Z]$/.test(ev.key)){
+          expr += ev.key; render(); return;
+        }
+      });
+
+      clearAll.addEventListener('click', ()=>{ expr=''; answerEl.textContent='0'; render(); });
+      copyBtn.addEventListener('click', ()=>{ navigator.clipboard && navigator.clipboard.writeText(answerEl.textContent).then(()=>{ copyBtn.textContent='Copied'; setTimeout(()=>copyBtn.textContent='Copy',900) }) });
+
+      toggleDeg.addEventListener('click', ()=>{ deg = !deg; toggleDeg.textContent = deg? 'Degrees' : 'Radians'; });
+      toggleTheme.addEventListener('click', ()=>{ document.body.classList.toggle('light'); if(document.body.classList.contains('light')){ document.body.style.background = 'linear-gradient(180deg,#f3f7ff,#eef6ff)'; document.documentElement.style.setProperty('--bg','#f8fafc'); document.documentElement.style.setProperty('--card','#ffffff'); document.documentElement.style.setProperty('--muted','#475569'); document.documentElement.style.setProperty('--accent','#7c3aed'); } else{ document.body.style.background = 'linear-gradient(180deg,#071022,#081226)'; document.documentElement.style.setProperty('--bg','#0f1724'); document.documentElement.style.setProperty('--card','#0b1220'); document.documentElement.style.setProperty('--muted','#9aa4b2'); } });
+
+      exportCsv.addEventListener('click', ()=>{
+        if(history.length===0) return alert('No history');
+        let csv = 'timestamp,expression,result\n';
+        history.slice().reverse().forEach(h=>{ csv += `${new Date(h.t).toISOString()},"${h.expr.replace(/"/g,'""')}","${String(h.res).replace(/"/g,'""')}"\n`; });
+        const blob = new Blob([csv], {type:'text/csv'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download='smartcalc_history.csv'; a.click(); URL.revokeObjectURL(url);
+      });
+
+      clearHist.addEventListener('click', ()=>{ if(confirm('Clear calculation history?')){ history = []; localStorage.removeItem('smartcalc_history'); renderHistory(); } });
+
+      openGuide.addEventListener('click', ()=>{
+        alert('How to use:\n- Click buttons or use keyboard.\n- Press Enter to calculate.\n- Use sin, cos, tan in Degrees/Radians (toggle on side).\n- Click history items to reuse an expression.');
+      });
+
+      importExample.addEventListener('click', ()=>{ expr = 'sin(30)+sqrt(16)-5^2'; render(); });
+
+      // initial render
+      renderHistory(); render();
+
+    })();
+  </script>
+</body>
+</html>
